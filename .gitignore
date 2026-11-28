@@ -1,0 +1,12 @@
+# 构建产物
+firmware/target/
+
+# Python 环境与缓存
+training/.venv/
+__pycache__/
+*.pyc
+
+# 采集数据与本地笔记
+training/dataset/
+.remember/
+.DS_Store

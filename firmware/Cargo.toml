@@ -1,0 +1,51 @@
+[package]
+name = "sumo-war"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+cortex-m = { version = "0.7", features = ["inline-asm", "critical-section-single-core"] }
+cortex-m-rt = "0.7"
+embedded-hal-02 = { package = "embedded-hal", version = "0.2.7" }
+defmt = "0.3"
+defmt-rtt = "0.4"
+panic-probe = { version = "0.3", features = ["print-defmt"] }
+
+embassy-executor = { version = "0.7", features = ["arch-cortex-m", "executor-thread", "defmt"] }
+embassy-time = { version = "0.4", features = ["defmt", "defmt-timestamp-uptime"] }
+embassy-sync = { version = "0.6", features = ["defmt"] }
+embassy-usb = { version = "0.3", features = ["defmt"] }
+embassy-stm32 = { version = "0.2", features = [
+    "stm32h750vb",
+    "time-driver-any",
+    "memory-x",
+    "exti",
+    "defmt",
+    "unstable-pac",
+] }
+
+[features]
+default = []
+# 开启后通过 USB-CDC 上报 64x48 灰度帧，用于 PC 端采集训练集
+collect = []
+# 开启后进入舵机中位与正反转校准循环
+calib = []
+# 开启后通过 ST-Link RTT 打印一帧 64x48 灰度图
+rtt_dump = []
+# 开启后使用 Sim2Real Self-Play PPO 策略替代 Lite-MPC（保留 Safety Shield）
+rl_policy = []
+# 路线 A：纯超声波 60Hz 雷达博弈引擎（不初始化摄像头、不占 38.4KB RAW_BUF）
+sonar_only = []
+# 路线 B：纯超声波 + 端侧 Self-Play RL 策略（保留防陪葬 Safety Shield）
+sonar_rl = ["sonar_only"]
+# 硬件自检：PD8/PD9 软件 PWM 驱动左右轮 + PC4/PA6/PA4 超声波（隐含 sonar_only 以释放 PA4/PA6）
+selftest = ["sonar_only"]
+# 新板子安全 Bench：RGB 灯 + 引脚软探测 + 双组超声波试探 + RL 推理真机算力基准
+bench = ["sonar_rl"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2
