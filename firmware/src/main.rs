@@ -468,47 +468,6 @@ async fn main(spawner: Spawner) {
         }
     }
 
-    #[cfg(feature = "sonar_only")]
-    {
-        spawner.spawn(sonar_only_ultrasonic_task(ultrasonic)).unwrap();
-        spawner.spawn(sonar_only_led_task(led)).unwrap();
-
-        let mut wdg = {
-            let mut w = embassy_stm32::wdg::IndependentWatchdog::new(p.IWDG1, 1_500_000);
-            w.unleash();
-            w
-        };
-
-        let mut strat = SonarStrategy::new();
-        let mut latest_pkt = SonarPacket::default();
-        let mut cur_cmd = (0.0f32, 0.0f32);
-
-        defmt::info!("=== 纯超声波雷达博弈模式 (sonar_only) 已启动，按 KEY1 (PC1) 开始 ===");
-        loop {
-            let tick_start = Instant::now();
-            if key1.is_low() && strat.state == SonarState::Idle {
-                strat.start_match();
-            }
-            if let Some(pkt) = SONAR_SIG.try_take() {
-                latest_pkt = pkt;
-            }
-            let cmd = strat.step(latest_pkt, cur_cmd);
-            cur_cmd = (cmd.left, cmd.right);
-            if cmd.immediate {
-                servos.set_speed_immediate(cmd.left, cmd.right);
-            } else {
-                servos.set_speed(cmd.left, cmd.right);
-            }
-            SONAR_STATE_SIG.signal(strat.state);
-            wdg.pet();
-
-            let elapsed = tick_start.elapsed();
-            if elapsed < embassy_time::Duration::from_millis(20) {
-                Timer::after(embassy_time::Duration::from_millis(20) - elapsed).await;
-            }
-        }
-    }
-
     #[cfg(not(feature = "sonar_only"))]
     {
     let i2c = I2c::new(p.I2C1, p.PB8, p.PB9, Irqs, p.DMA1_CH0, p.DMA1_CH1, Hertz(100_000), Default::default());
